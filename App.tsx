@@ -39,8 +39,16 @@ function Navigation() {
         {isAuthenticated ? (
           <Stack.Group>
             <Stack.Screen name="Main" component={TabNavigator} />
-            <Stack.Screen name="CourseDetail" component={CourseDetailScreen} options={{ headerShown: true, title: 'Course Details' }} />
-            <Stack.Screen name="LessonViewer" component={LessonViewerScreen} options={{ headerShown: true, title: 'Lesson' }} />
+            <Stack.Screen
+              name="CourseDetail"
+              component={CourseDetailScreen}
+              options={{ headerShown: true, title: 'Course Details' }}
+            />
+            <Stack.Screen
+              name="LessonViewer"
+              component={LessonViewerScreen}
+              options={{ headerShown: true, title: 'Lesson' }}
+            />
           </Stack.Group>
         ) : (
           <Stack.Group>

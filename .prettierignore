@@ -1,0 +1,29 @@
+# Prettier ignore patterns
+
+# Dependencies
+node_modules/
+.expo/
+.expo-shared/
+
+# Build output
+build/
+dist/
+*.log
+
+# Coverage
+coverage/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+
+# Config files (already formatted)
+*.config.js
+babel.config.js
+
+# Mocks
+__mocks__/
