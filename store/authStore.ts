@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { User, LoginRequest, RegisterRequest } from '@/types';
 import { authService } from '@/services/authService';
 import { clearTokens, getAccessToken, saveTokens } from '@/services/api';
+import { getUserFriendlyErrorMessage } from '@/utils/errorMessages';
 
 /**
  * 🔐 Auth Store (Zustand)
@@ -57,11 +58,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         error: null,
       });
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Login failed';
-      const apiError = error as { response?: { data?: { message?: string } } };
+      const message = getUserFriendlyErrorMessage(error);
 
       set({
-        error: apiError.response?.data?.message || message,
+        error: message,
         isLoading: false,
         isAuthenticated: false,
         user: null,
@@ -86,11 +86,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         password: data.password,
       });
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Registration failed';
-      const apiError = error as { response?: { data?: { message?: string } } };
+      const message = getUserFriendlyErrorMessage(error);
 
       set({
-        error: apiError.response?.data?.message || message,
+        error: message,
         isLoading: false,
         isAuthenticated: false,
         user: null,

@@ -1,84 +1,164 @@
-import React, { useState } from 'react';
-import { View, StyleSheet, Alert } from 'react-native';
-import { TextInput, Button, Text, Title } from 'react-native-paper';
+import React from 'react';
+import { View, StyleSheet, Alert, ScrollView } from 'react-native';
+import { TextInput, Button, Title, HelperText } from 'react-native-paper';
+import { useForm, Controller } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { useAuthStore } from '@/store/authStore';
+import NetworkStatusBanner from '@/components/NetworkStatusBanner';
+import { getErrorTitle } from '@/utils/errorMessages';
 
-export default function LoginScreen({ navigation }: any) {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [loading, setLoading] = useState(false);
-  const { login, error, clearError } = useAuthStore();
+/**
+ * 📝 Login Form Validation Schema
+ * - Email must be valid format
+ * - Password minimum 8 characters
+ */
+const loginSchema = z.object({
+  email: z.string().min(1, 'Email is required').email('Please enter a valid email address'),
+  password: z
+    .string()
+    .min(8, 'Password must be at least 8 characters')
+    .max(100, 'Password is too long'),
+});
 
-  const handleLogin = async () => {
-    if (!email || !password) {
-      Alert.alert('Error', 'Please fill in all fields');
-      return;
-    }
+type LoginFormData = z.infer<typeof loginSchema>;
 
-    setLoading(true);
+interface LoginScreenProps {
+  navigation: any;
+}
+
+export default function LoginScreen({ navigation }: LoginScreenProps) {
+  const { login, error: authError, clearError } = useAuthStore();
+
+  const {
+    control,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginFormData>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: '',
+      password: '',
+    },
+    mode: 'onBlur', // Validate on blur for better UX
+  });
+
+  const onSubmit = async (data: LoginFormData) => {
     clearError();
 
     try {
       // Login automatically saves tokens to AsyncStorage via auth store
-      await login({ email, password });
+      await login(data);
       // Navigation will be handled by auth gate in App.tsx
-    } catch (err: any) {
+      Alert.alert('Success', 'Login successful!', [{ text: 'OK' }]);
+    } catch (err) {
       console.error('Login error:', err);
-      Alert.alert('Login Failed', error || 'Invalid email or password');
-    } finally {
-      setLoading(false);
+      const title = getErrorTitle(err);
+      Alert.alert(title, authError || 'Invalid email or password. Please try again.');
     }
   };
 
   return (
-    <View style={styles.container}>
-      <Title style={styles.title}>Welcome Back</Title>
-      <TextInput
-        label="Email"
-        value={email}
-        onChangeText={setEmail}
-        mode="outlined"
-        style={styles.input}
-        autoCapitalize="none"
-        keyboardType="email-address"
-      />
-      <TextInput
-        label="Password"
-        value={password}
-        onChangeText={setPassword}
-        mode="outlined"
-        secureTextEntry
-        style={styles.input}
-      />
-      <Button
-        mode="contained"
-        onPress={handleLogin}
-        loading={loading}
-        disabled={loading}
-        style={styles.button}
-      >
-        Login
-      </Button>
-      <Button mode="text" onPress={() => navigation.navigate('Register')} style={styles.link}>
-        Don't have an account? Register
-      </Button>
-    </View>
+    <>
+      <NetworkStatusBanner />
+      <ScrollView contentContainerStyle={styles.container}>
+        <Title style={styles.title}>Welcome Back</Title>
+
+        {/* Email Field */}
+        <Controller
+          control={control}
+          name="email"
+          render={({ field: { onChange, onBlur, value } }) => (
+            <View>
+              <TextInput
+                label="Email"
+                value={value}
+                onChangeText={onChange}
+                onBlur={onBlur}
+                mode="outlined"
+                style={styles.input}
+                autoCapitalize="none"
+                keyboardType="email-address"
+                error={!!errors.email}
+                disabled={isSubmitting}
+              />
+              {errors.email && (
+                <HelperText type="error" visible={!!errors.email} style={styles.errorText}>
+                  {errors.email.message}
+                </HelperText>
+              )}
+            </View>
+          )}
+        />
+
+        {/* Password Field */}
+        <Controller
+          control={control}
+          name="password"
+          render={({ field: { onChange, onBlur, value } }) => (
+            <View>
+              <TextInput
+                label="Password"
+                value={value}
+                onChangeText={onChange}
+                onBlur={onBlur}
+                mode="outlined"
+                secureTextEntry
+                style={styles.input}
+                error={!!errors.password}
+                disabled={isSubmitting}
+              />
+              {errors.password && (
+                <HelperText type="error" visible={!!errors.password} style={styles.errorText}>
+                  {errors.password.message}
+                </HelperText>
+              )}
+            </View>
+          )}
+        />
+
+        {/* Submit Button */}
+        <Button
+          mode="contained"
+          onPress={handleSubmit(onSubmit)}
+          loading={isSubmitting}
+          disabled={isSubmitting}
+          style={styles.button}
+        >
+          {isSubmitting ? 'Logging in...' : 'Login'}
+        </Button>
+
+        {/* Register Link */}
+        <Button
+          mode="text"
+          onPress={() => navigation.navigate('Register')}
+          style={styles.link}
+          disabled={isSubmitting}
+        >
+          Don&apos;t have an account? Register
+        </Button>
+      </ScrollView>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   button: {
-    marginTop: 10,
+    marginTop: 16,
     paddingVertical: 6,
   },
   container: {
     backgroundColor: '#fff',
-    flex: 1,
+    flexGrow: 1,
     justifyContent: 'center',
     padding: 20,
   },
+  errorText: {
+    marginBottom: 8,
+    marginTop: -8,
+  },
   input: {
-    marginBottom: 12,
+    marginBottom: 4,
   },
   link: {
     marginTop: 10,
@@ -86,7 +166,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: 'bold',
-    marginBottom: 20,
+    marginBottom: 24,
     textAlign: 'center',
   },
 });
