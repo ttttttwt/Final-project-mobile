@@ -19,19 +19,26 @@ jest.mock('expo-status-bar', () => ({
 }));
 
 // Mock react-native-vector-icons
-jest.mock('react-native-vector-icons/MaterialCommunityIcons', () => 'Icon');
-jest.mock('react-native-vector-icons/MaterialIcons', () => 'Icon');
+jest.mock('react-native-vector-icons/MaterialCommunityIcons', () => {
+  const React = require('react');
+  return (props) => React.createElement('Icon', { ...props, testID: `icon-${props.name}` });
+});
+jest.mock('react-native-vector-icons/MaterialIcons', () => {
+  const React = require('react');
+  return (props) => React.createElement('Icon', { ...props, testID: `icon-${props.name}` });
+});
 
 // Mock react-native-paper
 jest.mock('react-native-paper', () => {
   const React = require('react');
+  const { View, Text: RNText } = require('react-native');
   return {
     Provider: ({ children }) => React.createElement('Provider', null, children),
     DefaultTheme: {},
     configureFonts: jest.fn(),
-    Button: 'Button',
+    Button: (props) => React.createElement(View, { ...props, testID: props.testID || 'button' }, props.children),
     TextInput: 'TextInput',
-    Text: 'Text',
+    Text: (props) => React.createElement(RNText, props, props.children),
     Title: 'Title',
     Paragraph: 'Paragraph',
     Card: 'Card',
@@ -44,6 +51,9 @@ jest.mock('react-native-paper', () => {
     IconButton: 'IconButton',
     FAB: 'FAB',
     Snackbar: 'Snackbar',
+    Surface: (props) => React.createElement(View, { ...props, testID: props.testID || 'surface' }, props.children),
+    Chip: (props) => React.createElement(View, { ...props, testID: props.testID || 'chip' }, props.children),
+    Badge: 'Badge',
   };
 });
 

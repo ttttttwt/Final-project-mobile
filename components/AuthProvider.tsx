@@ -1,7 +1,8 @@
 import React, { useEffect, useRef } from 'react';
-import { AppState, AppStateStatus, View, ActivityIndicator, StyleSheet } from 'react-native';
+import { AppState, AppStateStatus } from 'react-native';
 import { useAuthStore } from '@/store/authStore';
 import { getAccessToken } from '@/services/api';
+import { SplashScreen } from './SplashScreen';
 
 interface AuthProviderProps {
   children: React.ReactNode;
@@ -75,21 +76,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   // Show splash screen during session initialization
   if (isLoading) {
-    return (
-      <View style={styles.container}>
-        <ActivityIndicator size="large" color="#3b82f6" />
-      </View>
-    );
+    return <SplashScreen />;
   }
 
   return <>{children}</>;
 };
-
-const styles = StyleSheet.create({
-  container: {
-    alignItems: 'center',
-    backgroundColor: '#ffffff',
-    flex: 1,
-    justifyContent: 'center',
-  },
-});

@@ -4,7 +4,9 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from './components/AuthProvider';
+import CustomTabBar from './components/CustomTabBar';
 import { useAuthStore } from './store/authStore';
+import type { RootStackParamList, TabParamList } from './types/navigation';
 
 // Screens
 import LoginScreen from './app/auth/LoginScreen';
@@ -16,12 +18,18 @@ import ProgressScreen from './app/tabs/ProgressScreen';
 import CourseDetailScreen from './app/courses/CourseDetailScreen';
 import LessonViewerScreen from './app/lessons/LessonViewerScreen';
 
-const Stack = createNativeStackNavigator();
-const Tab = createBottomTabNavigator();
+const Stack = createNativeStackNavigator<RootStackParamList>();
+const Tab = createBottomTabNavigator<TabParamList>();
 
+// Tab Navigator with custom tab bar
 function TabNavigator() {
   return (
-    <Tab.Navigator>
+    <Tab.Navigator
+      tabBar={(props) => <CustomTabBar {...props} />}
+      screenOptions={{
+        headerShown: false, // We use CustomHeader in each screen
+      }}
+    >
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Courses" component={CoursesScreen} />
       <Tab.Screen name="Progress" component={ProgressScreen} />
@@ -30,30 +38,69 @@ function TabNavigator() {
   );
 }
 
+/**
+ * 🧭 Navigation Component
+ * - Auth Gate: Switches between Auth and Main stacks based on authentication state
+ * - Main Stack: Tab Navigator + nested screens (CourseDetail, LessonViewer)
+ * - Auth Stack: Login + Register screens
+ */
 function Navigation() {
   const { isAuthenticated } = useAuthStore();
 
   return (
     <NavigationContainer>
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Navigator
+        screenOptions={{
+          headerShown: false,
+          animation: 'fade', // Smooth transition between stacks
+        }}
+      >
         {isAuthenticated ? (
           <Stack.Group>
             <Stack.Screen name="Main" component={TabNavigator} />
             <Stack.Screen
               name="CourseDetail"
               component={CourseDetailScreen}
-              options={{ headerShown: true, title: 'Course Details' }}
+              options={{
+                headerShown: true,
+                title: 'Course Details',
+                headerStyle: {
+                  backgroundColor: '#6200ee',
+                },
+                headerTintColor: '#ffffff',
+                headerTitleStyle: {
+                  fontWeight: 'bold',
+                },
+              }}
             />
             <Stack.Screen
               name="LessonViewer"
               component={LessonViewerScreen}
-              options={{ headerShown: true, title: 'Lesson' }}
+              options={{
+                headerShown: true,
+                title: 'Lesson',
+                headerStyle: {
+                  backgroundColor: '#6200ee',
+                },
+                headerTintColor: '#ffffff',
+                headerTitleStyle: {
+                  fontWeight: 'bold',
+                },
+              }}
             />
           </Stack.Group>
         ) : (
           <Stack.Group>
-            <Stack.Screen name="Login" component={LoginScreen} />
-            <Stack.Screen name="Register" component={RegisterScreen} />
+            <Stack.Screen
+              name="Login"
+              component={LoginScreen}
+              options={{ title: 'Welcome Back' }}
+            />
+            <Stack.Screen
+              name="Register"
+              component={RegisterScreen}
+              options={{ title: 'Create Account' }}
+            />
           </Stack.Group>
         )}
       </Stack.Navigator>
