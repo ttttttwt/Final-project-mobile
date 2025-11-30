@@ -1,15 +1,10 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Platform } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
+import { config } from './config';
 
-// Android emulator uses 10.0.2.2 for localhost
-// iOS simulator uses localhost
-const BASE_URL = Platform.select({
-  android: 'http://10.0.2.2:8080/api/v1',
-  ios: 'http://localhost:8080/api/v1',
-  default: 'http://localhost:8080/api/v1',
-});
+// Use centralized config for API base URL
+const BASE_URL = config.apiUrl;
 
 // 🔐 SECURITY: AsyncStorage token strategy
 // - Store tokens in AsyncStorage for mobile app

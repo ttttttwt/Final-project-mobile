@@ -37,6 +37,7 @@ export type RootStackParamList = {
     courseId: number;
     lessonTitle?: string;
   };
+  Notifications: undefined;
 };
 
 /**

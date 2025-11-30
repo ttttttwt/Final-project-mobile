@@ -17,6 +17,7 @@ import ProfileScreen from './app/tabs/ProfileScreen';
 import ProgressScreen from './app/tabs/ProgressScreen';
 import CourseDetailScreen from './app/courses/CourseDetailScreen';
 import LessonViewerScreen from './app/lessons/LessonViewerScreen';
+import NotificationsScreen from './app/notifications/NotificationsScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<TabParamList>();
@@ -86,6 +87,13 @@ function Navigation() {
                 headerTitleStyle: {
                   fontWeight: 'bold',
                 },
+              }}
+            />
+            <Stack.Screen
+              name="Notifications"
+              component={NotificationsScreen}
+              options={{
+                headerShown: false, // NotificationsScreen has its own header
               }}
             />
           </Stack.Group>

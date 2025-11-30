@@ -373,3 +373,116 @@ export interface CourseProgressDTO {
   progressPercentage: number;
   lessonProgress: LessonProgressSummary[];
 }
+
+// ==================== NOTIFICATIONS ====================
+
+/**
+ * Notification type enum matching backend NotificationType
+ */
+export type NotificationType =
+  | 'COURSE_PUBLISHED'
+  | 'LESSON_ADDED'
+  | 'ENROLLMENT_CONFIRMED'
+  | 'LESSON_COMPLETED'
+  | 'COURSE_COMPLETED'
+  | 'ACHIEVEMENT_UNLOCKED'
+  | 'STREAK_REMINDER'
+  | 'STREAK_LOST'
+  | 'STREAK_MILESTONE'
+  | 'LEVEL_UP'
+  | 'SYSTEM_ANNOUNCEMENT'
+  | 'MAINTENANCE_NOTICE';
+
+/**
+ * Notification priority levels
+ */
+export type NotificationPriority = 'HIGH' | 'NORMAL' | 'LOW';
+
+/**
+ * Notification category for grouping
+ */
+export type NotificationCategory = 'LEARNING' | 'ACHIEVEMENT' | 'ENGAGEMENT' | 'SYSTEM';
+
+/**
+ * Notification data payload - type-specific additional data
+ */
+export interface NotificationData {
+  courseId?: string | number;
+  courseTitle?: string;
+  courseThumbnail?: string;
+  cefrLevel?: string;
+  lessonId?: string | number;
+  lessonTitle?: string;
+  lessonType?: string;
+  sectionTitle?: string;
+  completionTime?: number;
+  certificateUrl?: string;
+  achievementId?: string;
+  achievementName?: string;
+  achievementIcon?: string;
+  description?: string;
+  streakDays?: number;
+  milestone?: string;
+  reward?: string;
+  [key: string]: unknown;
+}
+
+/**
+ * Notification entity - matches backend NotificationDTO
+ */
+export interface Notification {
+  id: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  data: NotificationData;
+  priority: NotificationPriority;
+  isRead: boolean;
+  readAt?: string | null;
+  createdAt: string;
+  expiresAt?: string | null;
+}
+
+/**
+ * Unread count response - matches backend UnreadCountDTO
+ */
+export interface UnreadCountDTO {
+  unreadCount: number;
+  highPriorityCount: number;
+}
+
+/**
+ * Notification preferences - matches backend NotificationPreferencesDTO
+ */
+export interface NotificationPreferences {
+  // Channel preferences
+  inAppEnabled: boolean;
+  emailEnabled: boolean;
+  pushEnabled: boolean;
+
+  // Type preferences
+  learningEnabled: boolean;
+  achievementsEnabled: boolean;
+  remindersEnabled: boolean;
+  systemEnabled: boolean;
+
+  // Quiet hours
+  quietHoursStart?: string | null;
+  quietHoursEnd?: string | null;
+  quietHoursTimezone?: string;
+}
+
+/**
+ * Paginated notifications response
+ */
+export interface PaginatedNotifications {
+  content: Notification[];
+  pageable: {
+    pageNumber: number;
+    pageSize: number;
+  };
+  totalElements: number;
+  totalPages: number;
+  first: boolean;
+  last: boolean;
+}
