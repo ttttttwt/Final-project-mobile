@@ -1,24 +1,24 @@
-import React from 'react';
+import React, { useCallback } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
-import { Title, Text, Button, Avatar, Card, Divider } from 'react-native-paper';
+import { Title, Text, Button, Card, Divider } from 'react-native-paper';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useAuthStore } from '../../store/authStore';
 import CustomHeader from '../../components/CustomHeader';
+import { AvatarUpload } from '../../components/profile';
+import { User } from '@/types';
 
 export default function ProfileScreen() {
-  const { user, logout } = useAuthStore();
+  const { user, logout, setUser } = useAuthStore();
 
-  // Get user initials
-  const getInitials = (name?: string): string => {
-    if (!name) {
-      return 'U';
-    }
-    const parts = name.trim().split(' ');
-    if (parts.length >= 2) {
-      return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-    }
-    return name.substring(0, 2).toUpperCase();
-  };
+  /**
+   * Handle avatar update - update user in auth store
+   */
+  const handleAvatarUpdate = useCallback(
+    (updatedUser: User) => {
+      setUser(updatedUser);
+    },
+    [setUser]
+  );
 
   const handleLogout = () => {
     Alert.alert(
@@ -82,16 +82,14 @@ export default function ProfileScreen() {
         {/* Profile Card */}
         <Card style={styles.profileCard}>
           <Card.Content style={styles.profileContent}>
-            {user?.avatarUrl ? (
-              <Avatar.Image size={100} source={{ uri: user.avatarUrl }} style={styles.avatar} />
-            ) : (
-              <Avatar.Text
-                size={100}
-                label={getInitials(user?.fullName)}
-                style={styles.avatarText}
-                labelStyle={styles.avatarLabel}
-              />
-            )}
+            {/* Avatar Upload Component */}
+            <AvatarUpload
+              currentAvatarUrl={user?.avatarUrl}
+              userName={user?.fullName || 'User'}
+              size={120}
+              onAvatarUpdate={handleAvatarUpdate}
+            />
+
             <Title style={styles.name}>{user?.fullName || 'User'}</Title>
             <Text style={styles.email}>{user?.email}</Text>
 
@@ -158,17 +156,6 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  avatar: {
-    backgroundColor: '#e8e0f0',
-  },
-  avatarLabel: {
-    color: '#6200ee',
-    fontSize: 36,
-    fontWeight: '700',
-  },
-  avatarText: {
-    backgroundColor: '#e8e0f0',
-  },
   container: {
     backgroundColor: '#f5f5f5',
     flex: 1,
