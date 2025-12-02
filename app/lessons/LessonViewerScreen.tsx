@@ -26,6 +26,7 @@ import {
   QuizContent,
   SpeakingContent,
   ParsedLesson,
+  LessonProgressDTO,
 } from '../../types';
 import { getUserFriendlyErrorMessage } from '../../utils/errorMessages';
 
@@ -141,11 +142,17 @@ export default function LessonViewerScreen() {
           lessonType: lesson?.lessonType,
         });
 
-        // Mark lesson as complete
-        await progressService.completeLesson(lessonId, resultDetails);
+        // Mark lesson as complete (may be queued if offline)
+        const result = await progressService.completeLesson(lessonId, resultDetails);
 
         setIsCompleted(true);
-        setSnackbarMessage(`🎉 Lesson completed! Score: ${score}%`);
+        
+        // Show appropriate message based on whether it was queued offline
+        if ((result as LessonProgressDTO & { _offline?: boolean })._offline) {
+          setSnackbarMessage(`📱 Lesson saved offline! Score: ${score}% - Will sync when online`);
+        } else {
+          setSnackbarMessage(`🎉 Lesson completed! Score: ${score}%`);
+        }
         setSnackbarVisible(true);
       } catch (err) {
         const message = getUserFriendlyErrorMessage(err);

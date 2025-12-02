@@ -1,14 +1,79 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
-import { Title, Text, Button, Card, Divider } from 'react-native-paper';
+import { Title, Text, Button, Card, Divider, ActivityIndicator } from 'react-native-paper';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAuthStore } from '../../store/authStore';
 import CustomHeader from '../../components/CustomHeader';
 import { AvatarUpload } from '../../components/profile';
-import { User } from '@/types';
+import { SyncIndicator } from '../../components/SyncIndicator';
+import { useNetwork } from '../../components/NetworkProvider';
+import { enrollmentService } from '../../services/enrollmentService';
+import { progressService } from '../../services/progressService';
+import type { User } from '../../types';
+import type { RootStackParamList } from '../../types/navigation';
+
+type ProfileNavigationProp = NativeStackNavigationProp<RootStackParamList>;
+
+interface ProfileStats {
+  enrolledCourses: number;
+  completedLessons: number;
+  totalHours: number;
+}
 
 export default function ProfileScreen() {
+  const navigation = useNavigation<ProfileNavigationProp>();
   const { user, logout, setUser } = useAuthStore();
+  const { isConnected } = useNetwork();
+
+  const [stats, setStats] = useState<ProfileStats>({
+    enrolledCourses: 0,
+    completedLessons: 0,
+    totalHours: 0,
+  });
+  const [isLoadingStats, setIsLoadingStats] = useState(false);
+
+  /**
+   * Fetch user stats from API
+   */
+  const fetchStats = useCallback(async () => {
+    if (!isConnected) return;
+
+    setIsLoadingStats(true);
+    try {
+      // Fetch enrollments and progress in parallel
+      const [enrollments, overallProgress] = await Promise.all([
+        enrollmentService.getMyEnrollments({ page: 0, size: 100 }),
+        progressService.getOverallProgress(),
+      ]);
+
+      const enrolledCourses = enrollments.content?.length || 0;
+
+      // Calculate completed lessons from overall progress
+      const completedLessons = overallProgress.reduce(
+        (sum, course) => sum + (course.completedLessons || 0),
+        0
+      );
+
+      // Estimate hours (assuming 10 minutes per completed lesson)
+      const totalHours = Math.round((completedLessons * 10) / 60);
+
+      setStats({
+        enrolledCourses,
+        completedLessons,
+        totalHours,
+      });
+    } catch (error) {
+      console.error('Failed to fetch profile stats:', error);
+    } finally {
+      setIsLoadingStats(false);
+    }
+  }, [isConnected]);
+
+  useEffect(() => {
+    fetchStats();
+  }, [fetchStats]);
 
   /**
    * Handle avatar update - update user in auth store
@@ -41,17 +106,17 @@ export default function ProfileScreen() {
     {
       icon: 'account-edit',
       label: 'Edit Profile',
-      onPress: () => Alert.alert('Coming Soon', 'Edit profile feature coming soon!'),
+      onPress: () => navigation.navigate('EditProfile'),
     },
     {
       icon: 'cog',
       label: 'Settings',
-      onPress: () => Alert.alert('Coming Soon', 'Settings feature coming soon!'),
+      onPress: () => navigation.navigate('Settings'),
     },
     {
       icon: 'bell-outline',
       label: 'Notifications',
-      onPress: () => Alert.alert('Coming Soon', 'Notifications feature coming soon!'),
+      onPress: () => navigation.navigate('Notifications'),
     },
     {
       icon: 'help-circle-outline',
@@ -73,7 +138,7 @@ export default function ProfileScreen() {
         showNotifications={false}
         rightAction={{
           icon: 'cog-outline',
-          onPress: () => Alert.alert('Coming Soon', 'Settings feature coming soon!'),
+          onPress: () => navigation.navigate('Settings'),
           accessibilityLabel: 'Settings',
         }}
       />
@@ -96,22 +161,37 @@ export default function ProfileScreen() {
             {/* Stats Row */}
             <View style={styles.statsRow}>
               <View style={styles.statItem}>
-                <Text style={styles.statValue}>0</Text>
+                {isLoadingStats ? (
+                  <ActivityIndicator size="small" color="#6200ee" />
+                ) : (
+                  <Text style={styles.statValue}>{stats.enrolledCourses}</Text>
+                )}
                 <Text style={styles.statLabel}>Courses</Text>
               </View>
               <View style={styles.statDivider} />
               <View style={styles.statItem}>
-                <Text style={styles.statValue}>0</Text>
+                {isLoadingStats ? (
+                  <ActivityIndicator size="small" color="#6200ee" />
+                ) : (
+                  <Text style={styles.statValue}>{stats.completedLessons}</Text>
+                )}
                 <Text style={styles.statLabel}>Lessons</Text>
               </View>
               <View style={styles.statDivider} />
               <View style={styles.statItem}>
-                <Text style={styles.statValue}>0</Text>
+                {isLoadingStats ? (
+                  <ActivityIndicator size="small" color="#6200ee" />
+                ) : (
+                  <Text style={styles.statValue}>{stats.totalHours}</Text>
+                )}
                 <Text style={styles.statLabel}>Hours</Text>
               </View>
             </View>
           </Card.Content>
         </Card>
+
+        {/* Sync Indicator - shows pending offline changes */}
+        <SyncIndicator variant="full" />
 
         {/* Menu Items */}
         <Card style={styles.menuCard}>

@@ -57,9 +57,15 @@ jest.mock('react-native-paper', () => {
   };
 });
 
-// Mock NetInfo
+// Mock NetInfo with default export
 jest.mock('@react-native-community/netinfo', () => ({
-  addEventListener: jest.fn(),
+  __esModule: true,
+  default: {
+    addEventListener: jest.fn(() => jest.fn()),
+    fetch: jest.fn(() => Promise.resolve({ isConnected: true, isInternetReachable: true })),
+    useNetInfo: jest.fn(() => ({ isConnected: true, isInternetReachable: true })),
+  },
+  addEventListener: jest.fn(() => jest.fn()),
   fetch: jest.fn(() => Promise.resolve({ isConnected: true, isInternetReachable: true })),
   useNetInfo: jest.fn(() => ({ isConnected: true, isInternetReachable: true })),
 }));

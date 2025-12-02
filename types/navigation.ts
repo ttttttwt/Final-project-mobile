@@ -38,6 +38,10 @@ export type RootStackParamList = {
     lessonTitle?: string;
   };
   Notifications: undefined;
+
+  // Profile Screens
+  EditProfile: undefined;
+  Settings: undefined;
 };
 
 /**

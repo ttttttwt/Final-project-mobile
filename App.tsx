@@ -5,6 +5,8 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from './components/AuthProvider';
 import { PushNotificationProvider } from './components/PushNotificationProvider';
+import { NetworkProvider } from './components/NetworkProvider';
+import { GlobalNetworkBanner } from './components/GlobalNetworkBanner';
 import CustomTabBar from './components/CustomTabBar';
 import { useAuthStore } from './store/authStore';
 import type { RootStackParamList, TabParamList } from './types/navigation';
@@ -19,6 +21,8 @@ import ProgressScreen from './app/tabs/ProgressScreen';
 import CourseDetailScreen from './app/courses/CourseDetailScreen';
 import LessonViewerScreen from './app/lessons/LessonViewerScreen';
 import NotificationsScreen from './app/notifications/NotificationsScreen';
+import EditProfileScreen from './app/profile/EditProfileScreen';
+import SettingsScreen from './app/profile/SettingsScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 const Tab = createBottomTabNavigator<TabParamList>();
@@ -102,6 +106,20 @@ function Navigation({
                   headerShown: false, // NotificationsScreen has its own header
                 }}
               />
+              <Stack.Screen
+                name="EditProfile"
+                component={EditProfileScreen}
+                options={{
+                  headerShown: false, // EditProfileScreen has its own header
+                }}
+              />
+              <Stack.Screen
+                name="Settings"
+                component={SettingsScreen}
+                options={{
+                  headerShown: false, // SettingsScreen has its own header
+                }}
+              />
             </Stack.Group>
           ) : (
             <Stack.Group>
@@ -128,9 +146,12 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <AuthProvider>
-        <Navigation navigationRef={navigationRef} />
-      </AuthProvider>
+      <NetworkProvider>
+        <AuthProvider>
+          <GlobalNetworkBanner />
+          <Navigation navigationRef={navigationRef} />
+        </AuthProvider>
+      </NetworkProvider>
     </SafeAreaProvider>
   );
 }

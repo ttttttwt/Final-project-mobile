@@ -1,5 +1,6 @@
 import { progressService } from '../../services/progressService';
 import { api } from '../../services/api';
+import NetInfo from '@react-native-community/netinfo';
 
 // Mock the api module
 jest.mock('../../services/api', () => ({
@@ -9,11 +10,19 @@ jest.mock('../../services/api', () => ({
   },
 }));
 
+// NetInfo is mocked globally in jest.setup.js
+
 const mockedApi = api as jest.Mocked<typeof api>;
+const mockNetInfo = NetInfo as jest.Mocked<typeof NetInfo>;
 
 describe('progressService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    // Ensure NetInfo.fetch returns connected status
+    (mockNetInfo.fetch as jest.Mock).mockResolvedValue({
+      isConnected: true,
+      isInternetReachable: true,
+    });
   });
 
   describe('getStreak', () => {

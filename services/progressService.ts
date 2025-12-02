@@ -7,11 +7,22 @@ import {
   LessonProgressDTO,
   CourseProgressDTO,
 } from '../types';
+import { offlineQueueService } from './offlineQueueService';
+import NetInfo from '@react-native-community/netinfo';
+
+/**
+ * Check if device is currently online
+ */
+async function isOnline(): Promise<boolean> {
+  const state = await NetInfo.fetch();
+  return state.isConnected === true && state.isInternetReachable !== false;
+}
 
 /**
  * Progress Service
  *
  * Handles progress tracking, streak data, and dashboard statistics
+ * Supports offline queueing for mutations when device is offline
  */
 export const progressService = {
   /**
@@ -24,15 +35,34 @@ export const progressService = {
 
   /**
    * Mark a lesson as completed
+   * When offline, queues the completion for later sync
    * @param lessonId Lesson ID to complete
    * @param resultDetailsJson Optional JSON string with results (quiz scores, etc.)
-   * @returns Lesson progress details
+   * @returns Lesson progress details (optimistic response when offline)
    */
   async completeLesson(lessonId: number, resultDetailsJson?: string): Promise<LessonProgressDTO> {
-    const response = await api.post<LessonProgressDTO>(`/progress/lessons/${lessonId}/complete`, {
+    const online = await isOnline();
+
+    if (online) {
+      // Online: make immediate API call
+      const response = await api.post<LessonProgressDTO>(`/progress/lessons/${lessonId}/complete`, {
+        resultDetailsJson: resultDetailsJson || '{}',
+      });
+      return response.data;
+    }
+
+    // Offline: queue for later sync
+    await offlineQueueService.queueLessonCompletion(lessonId, resultDetailsJson);
+
+    // Return optimistic response
+    return {
+      lessonId,
+      status: 'COMPLETED',
+      completedAt: new Date().toISOString(),
       resultDetailsJson: resultDetailsJson || '{}',
-    });
-    return response.data;
+      // Flag to indicate this is an offline response
+      _offline: true,
+    } as LessonProgressDTO & { _offline?: boolean };
   },
 
   /**
