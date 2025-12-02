@@ -7,6 +7,7 @@ import { AuthProvider } from './components/AuthProvider';
 import { PushNotificationProvider } from './components/PushNotificationProvider';
 import { NetworkProvider } from './components/NetworkProvider';
 import { GlobalNetworkBanner } from './components/GlobalNetworkBanner';
+import { QueryProvider } from './components/QueryProvider';
 import CustomTabBar from './components/CustomTabBar';
 import { useAuthStore } from './store/authStore';
 import type { RootStackParamList, TabParamList } from './types/navigation';
@@ -146,12 +147,14 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <NetworkProvider>
-        <AuthProvider>
-          <GlobalNetworkBanner />
-          <Navigation navigationRef={navigationRef} />
-        </AuthProvider>
-      </NetworkProvider>
+      <QueryProvider>
+        <NetworkProvider>
+          <AuthProvider>
+            <GlobalNetworkBanner />
+            <Navigation navigationRef={navigationRef} />
+          </AuthProvider>
+        </NetworkProvider>
+      </QueryProvider>
     </SafeAreaProvider>
   );
 }
