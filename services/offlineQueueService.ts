@@ -1,6 +1,6 @@
 /**
  * 📴 Offline Queue Service
- * 
+ *
  * Manages a queue of mutations that failed due to offline status.
  * Features:
  * - Persist queue to AsyncStorage
@@ -16,7 +16,7 @@ import { api } from './api';
 
 // ==================== TYPES ====================
 
-export type MutationType = 
+export type MutationType =
   | 'COMPLETE_LESSON'
   | 'ENROLL_COURSE'
   | 'UPDATE_PROFILE'
@@ -84,7 +84,7 @@ function getRetryDelay(retryCount: number): number {
  * Sleep for specified milliseconds
  */
 function sleep(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms));
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 // ==================== OFFLINE QUEUE SERVICE ====================
@@ -119,13 +119,15 @@ export const offlineQueueService = {
    * Add mutation to queue
    * Implements last-write-wins by replacing existing mutations for same entity
    */
-  async addToQueue(mutation: Omit<QueuedMutation, 'id' | 'timestamp' | 'retryCount'>): Promise<string> {
+  async addToQueue(
+    mutation: Omit<QueuedMutation, 'id' | 'timestamp' | 'retryCount'>
+  ): Promise<string> {
     const queue = await this.getQueue();
 
     // Check queue size limit
     if (queue.length >= MAX_QUEUE_SIZE) {
       // Remove oldest completed/failed mutations first
-      const oldestIndex = queue.findIndex(m => m.retryCount >= m.maxRetries);
+      const oldestIndex = queue.findIndex((m) => m.retryCount >= m.maxRetries);
       if (oldestIndex !== -1) {
         queue.splice(oldestIndex, 1);
       } else {
@@ -137,7 +139,7 @@ export const offlineQueueService = {
     // Last-write-wins: Remove existing mutation for same entity and type
     if (mutation.entityId) {
       const existingIndex = queue.findIndex(
-        m => m.type === mutation.type && m.entityId === mutation.entityId
+        (m) => m.type === mutation.type && m.entityId === mutation.entityId
       );
       if (existingIndex !== -1) {
         console.log(`📴 Replacing existing mutation for ${mutation.type}:${mutation.entityId}`);
@@ -165,7 +167,7 @@ export const offlineQueueService = {
    */
   async removeFromQueue(id: string): Promise<void> {
     const queue = await this.getQueue();
-    const newQueue = queue.filter(m => m.id !== id);
+    const newQueue = queue.filter((m) => m.id !== id);
     await this.saveQueue(newQueue);
   },
 
@@ -174,7 +176,7 @@ export const offlineQueueService = {
    */
   async updateRetryCount(id: string): Promise<void> {
     const queue = await this.getQueue();
-    const mutation = queue.find(m => m.id === id);
+    const mutation = queue.find((m) => m.id === id);
     if (mutation) {
       mutation.retryCount++;
       await this.saveQueue(queue);
@@ -194,11 +196,11 @@ export const offlineQueueService = {
    */
   async getStats(): Promise<QueueStats> {
     const queue = await this.getQueue();
-    
-    const pendingCount = queue.filter(m => m.retryCount < m.maxRetries).length;
-    const failedCount = queue.filter(m => m.retryCount >= m.maxRetries).length;
-    const timestamps = queue.map(m => m.timestamp);
-    
+
+    const pendingCount = queue.filter((m) => m.retryCount < m.maxRetries).length;
+    const failedCount = queue.filter((m) => m.retryCount >= m.maxRetries).length;
+    const timestamps = queue.map((m) => m.timestamp);
+
     return {
       totalCount: queue.length,
       pendingCount,
@@ -260,7 +262,7 @@ export const offlineQueueService = {
 
     // Sort by timestamp (oldest first)
     const sortedQueue = [...queue].sort((a, b) => a.timestamp - b.timestamp);
-    
+
     let syncedCount = 0;
     let failedCount = 0;
     const errors: Array<{ id: string; error: string }> = [];
@@ -289,8 +291,8 @@ export const offlineQueueService = {
         console.log(`📴 ✅ Synced mutation ${i + 1}/${sortedQueue.length}: ${mutation.type}`);
       } else {
         await this.updateRetryCount(mutation.id);
-        const updatedMutation = (await this.getQueue()).find(m => m.id === mutation.id);
-        
+        const updatedMutation = (await this.getQueue()).find((m) => m.id === mutation.id);
+
         if (updatedMutation && updatedMutation.retryCount >= updatedMutation.maxRetries) {
           failedCount++;
           errors.push({ id: mutation.id, error: 'Sync failed after retries' });

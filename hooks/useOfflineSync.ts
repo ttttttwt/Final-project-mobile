@@ -1,6 +1,6 @@
 /**
  * 🔄 useOfflineSync Hook
- * 
+ *
  * Monitors network status and automatically syncs offline queue when online.
  * Features:
  * - Auto-sync when connection restored
@@ -83,7 +83,12 @@ export function useOfflineSync(options: UseOfflineSyncOptions = {}): UseOfflineS
    */
   const syncNow = useCallback(async (): Promise<SyncResult> => {
     if (isSyncing) {
-      return { success: false, syncedCount: 0, failedCount: 0, errors: [{ id: 'busy', error: 'Sync already in progress' }] };
+      return {
+        success: false,
+        syncedCount: 0,
+        failedCount: 0,
+        errors: [{ id: 'busy', error: 'Sync already in progress' }],
+      };
     }
 
     setIsSyncing(true);
@@ -103,7 +108,7 @@ export function useOfflineSync(options: UseOfflineSyncOptions = {}): UseOfflineS
     } catch (error) {
       const syncError = error instanceof Error ? error : new Error('Sync failed');
       onSyncError?.(syncError);
-      
+
       const errorResult: SyncResult = {
         success: false,
         syncedCount: 0,
@@ -111,7 +116,7 @@ export function useOfflineSync(options: UseOfflineSyncOptions = {}): UseOfflineS
         errors: [{ id: 'error', error: syncError.message }],
       };
       setLastSyncResult(errorResult);
-      
+
       return errorResult;
     } finally {
       setIsSyncing(false);
@@ -137,7 +142,7 @@ export function useOfflineSync(options: UseOfflineSyncOptions = {}): UseOfflineS
   useEffect(() => {
     if (autoSync && isConnected && !wasConnected.current) {
       console.log('🔄 Connection restored, scheduling auto-sync...');
-      
+
       // Clear any existing timeout
       if (syncTimeoutRef.current) {
         clearTimeout(syncTimeoutRef.current);

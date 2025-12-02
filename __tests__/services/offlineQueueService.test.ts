@@ -26,7 +26,11 @@ jest.mock('../../services/api', () => ({
 }));
 
 // Import service after mocks
-import { offlineQueueService, QueuedMutation, MutationType } from '../../services/offlineQueueService';
+import {
+  offlineQueueService,
+  QueuedMutation,
+  MutationType,
+} from '../../services/offlineQueueService';
 import { api } from '../../services/api';
 
 const mockAsyncStorage = AsyncStorage as jest.Mocked<typeof AsyncStorage>;
@@ -127,7 +131,7 @@ describe('offlineQueueService', () => {
 
       expect(stats.totalCount).toBe(3);
       expect(stats.pendingCount).toBe(2); // Items with retryCount < maxRetries
-      expect(stats.failedCount).toBe(1);  // Items with retryCount >= maxRetries
+      expect(stats.failedCount).toBe(1); // Items with retryCount >= maxRetries
       expect(stats.oldestTimestamp).toBe(now - 5000);
     });
   });

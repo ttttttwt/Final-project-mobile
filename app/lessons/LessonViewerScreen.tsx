@@ -146,7 +146,7 @@ export default function LessonViewerScreen() {
         const result = await progressService.completeLesson(lessonId, resultDetails);
 
         setIsCompleted(true);
-        
+
         // Show appropriate message based on whether it was queued offline
         if ((result as LessonProgressDTO & { _offline?: boolean })._offline) {
           setSnackbarMessage(`📱 Lesson saved offline! Score: ${score}% - Will sync when online`);

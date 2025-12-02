@@ -1,6 +1,6 @@
 /**
  * 🔄 SyncIndicator Component
- * 
+ *
  * Displays sync status to user:
  * - "Syncing..." with spinner when syncing
  * - Pending count badge when items queued
@@ -31,7 +31,13 @@ export interface SyncIndicatorProps {
   onManualSync?: () => void;
 }
 
-type IconName = 'sync' | 'cloud-off-outline' | 'alert-circle-outline' | 'cloud-upload-outline' | 'cloud-check-outline' | 'chevron-right';
+type IconName =
+  | 'sync'
+  | 'cloud-off-outline'
+  | 'alert-circle-outline'
+  | 'cloud-upload-outline'
+  | 'cloud-check-outline'
+  | 'chevron-right';
 
 export function SyncIndicator({
   variant = 'compact',
@@ -40,14 +46,8 @@ export function SyncIndicator({
   onManualSync,
 }: SyncIndicatorProps) {
   const isOffline = useIsOffline();
-  const {
-    isSyncing,
-    lastSyncResult,
-    queueStats,
-    syncProgress,
-    hasPendingItems,
-    syncNow,
-  } = useOfflineSync();
+  const { isSyncing, lastSyncResult, queueStats, syncProgress, hasPendingItems, syncNow } =
+    useOfflineSync();
 
   // Animation for the indicator
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -184,13 +184,7 @@ export function SyncIndicator({
 
   // Full variant
   return (
-    <Animated.View
-      style={[
-        styles.fullContainer,
-        { opacity: fadeAnim },
-        style,
-      ]}
-    >
+    <Animated.View style={[styles.fullContainer, { opacity: fadeAnim }, style]}>
       <TouchableOpacity
         onPress={handlePress}
         disabled={isSyncing || isOffline}
@@ -205,7 +199,7 @@ export function SyncIndicator({
             <MaterialCommunityIcons name={getIcon()} size={20} color="#FFFFFF" />
           )}
         </View>
-        
+
         <View style={styles.textContainer}>
           <Text style={styles.statusText}>{renderSyncStatus()}</Text>
           {lastSyncResult && !isSyncing && (

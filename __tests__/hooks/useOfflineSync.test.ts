@@ -55,14 +55,14 @@ describe('useOfflineSync', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.useFakeTimers();
-    
+
     // Default mocks
     mockUseNetwork.mockReturnValue({
       isConnected: true,
       isInternetReachable: true,
       connectionType: 'wifi',
     });
-    
+
     mockOfflineQueueService.getStats.mockResolvedValue(createMockStats());
     mockOfflineQueueService.syncQueue.mockResolvedValue(createMockSyncResult());
   });
@@ -82,11 +82,13 @@ describe('useOfflineSync', () => {
   });
 
   it('should load queue stats on mount', async () => {
-    mockOfflineQueueService.getStats.mockResolvedValue(createMockStats({
-      pendingCount: 5,
-      failedCount: 1,
-      oldestTimestamp: Date.now() - 5000,
-    }));
+    mockOfflineQueueService.getStats.mockResolvedValue(
+      createMockStats({
+        pendingCount: 5,
+        failedCount: 1,
+        oldestTimestamp: Date.now() - 5000,
+      })
+    );
 
     const { result } = renderHook(() => useOfflineSync());
 
@@ -98,10 +100,12 @@ describe('useOfflineSync', () => {
   });
 
   it('should manually trigger sync when syncNow is called', async () => {
-    mockOfflineQueueService.syncQueue.mockResolvedValue(createMockSyncResult({
-      success: true,
-      syncedCount: 3,
-    }));
+    mockOfflineQueueService.syncQueue.mockResolvedValue(
+      createMockSyncResult({
+        success: true,
+        syncedCount: 3,
+      })
+    );
 
     const { result } = renderHook(() => useOfflineSync());
 
@@ -233,10 +237,12 @@ describe('useOfflineSync', () => {
   });
 
   it('should clear queue and reset state', async () => {
-    mockOfflineQueueService.getStats.mockResolvedValue(createMockStats({
-      pendingCount: 5,
-      oldestTimestamp: Date.now(),
-    }));
+    mockOfflineQueueService.getStats.mockResolvedValue(
+      createMockStats({
+        pendingCount: 5,
+        oldestTimestamp: Date.now(),
+      })
+    );
 
     const { result } = renderHook(() => useOfflineSync());
 
@@ -261,12 +267,14 @@ describe('useOfflineSync', () => {
 
     // Clear initial call
     mockOfflineQueueService.getStats.mockClear();
-    
-    mockOfflineQueueService.getStats.mockResolvedValue(createMockStats({
-      pendingCount: 10,
-      failedCount: 2,
-      oldestTimestamp: Date.now(),
-    }));
+
+    mockOfflineQueueService.getStats.mockResolvedValue(
+      createMockStats({
+        pendingCount: 10,
+        failedCount: 2,
+        oldestTimestamp: Date.now(),
+      })
+    );
 
     await act(async () => {
       await result.current.refreshStats();
@@ -285,7 +293,9 @@ describe('useOfflineSync', () => {
         connectionType: null,
       });
 
-      const { result, rerender } = renderHook(() => useOfflineSync({ autoSync: true, autoSyncDelay: 100 }));
+      const { result, rerender } = renderHook(() =>
+        useOfflineSync({ autoSync: true, autoSyncDelay: 100 })
+      );
 
       await waitFor(() => {
         expect(result.current.isSyncing).toBe(false);
