@@ -1,9 +1,10 @@
-import React from 'react';
-import { NavigationContainer } from '@react-navigation/native';
+import React, { useRef } from 'react';
+import { NavigationContainer, NavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from './components/AuthProvider';
+import { PushNotificationProvider } from './components/PushNotificationProvider';
 import CustomTabBar from './components/CustomTabBar';
 import { useAuthStore } from './store/authStore';
 import type { RootStackParamList, TabParamList } from './types/navigation';
@@ -45,82 +46,90 @@ function TabNavigator() {
  * - Main Stack: Tab Navigator + nested screens (CourseDetail, LessonViewer)
  * - Auth Stack: Login + Register screens
  */
-function Navigation() {
+function Navigation({
+  navigationRef,
+}: {
+  navigationRef: React.RefObject<NavigationContainerRef<RootStackParamList> | null>;
+}) {
   const { isAuthenticated } = useAuthStore();
 
   return (
-    <NavigationContainer>
-      <Stack.Navigator
-        screenOptions={{
-          headerShown: false,
-          animation: 'fade', // Smooth transition between stacks
-        }}
-      >
-        {isAuthenticated ? (
-          <Stack.Group>
-            <Stack.Screen name="Main" component={TabNavigator} />
-            <Stack.Screen
-              name="CourseDetail"
-              component={CourseDetailScreen}
-              options={{
-                headerShown: true,
-                title: 'Course Details',
-                headerStyle: {
-                  backgroundColor: '#6200ee',
-                },
-                headerTintColor: '#ffffff',
-                headerTitleStyle: {
-                  fontWeight: 'bold',
-                },
-              }}
-            />
-            <Stack.Screen
-              name="LessonViewer"
-              component={LessonViewerScreen}
-              options={{
-                headerShown: true,
-                title: 'Lesson',
-                headerStyle: {
-                  backgroundColor: '#6200ee',
-                },
-                headerTintColor: '#ffffff',
-                headerTitleStyle: {
-                  fontWeight: 'bold',
-                },
-              }}
-            />
-            <Stack.Screen
-              name="Notifications"
-              component={NotificationsScreen}
-              options={{
-                headerShown: false, // NotificationsScreen has its own header
-              }}
-            />
-          </Stack.Group>
-        ) : (
-          <Stack.Group>
-            <Stack.Screen
-              name="Login"
-              component={LoginScreen}
-              options={{ title: 'Welcome Back' }}
-            />
-            <Stack.Screen
-              name="Register"
-              component={RegisterScreen}
-              options={{ title: 'Create Account' }}
-            />
-          </Stack.Group>
-        )}
-      </Stack.Navigator>
+    <NavigationContainer ref={navigationRef}>
+      <PushNotificationProvider navigationRef={navigationRef as never}>
+        <Stack.Navigator
+          screenOptions={{
+            headerShown: false,
+            animation: 'fade', // Smooth transition between stacks
+          }}
+        >
+          {isAuthenticated ? (
+            <Stack.Group>
+              <Stack.Screen name="Main" component={TabNavigator} />
+              <Stack.Screen
+                name="CourseDetail"
+                component={CourseDetailScreen}
+                options={{
+                  headerShown: true,
+                  title: 'Course Details',
+                  headerStyle: {
+                    backgroundColor: '#6200ee',
+                  },
+                  headerTintColor: '#ffffff',
+                  headerTitleStyle: {
+                    fontWeight: 'bold',
+                  },
+                }}
+              />
+              <Stack.Screen
+                name="LessonViewer"
+                component={LessonViewerScreen}
+                options={{
+                  headerShown: true,
+                  title: 'Lesson',
+                  headerStyle: {
+                    backgroundColor: '#6200ee',
+                  },
+                  headerTintColor: '#ffffff',
+                  headerTitleStyle: {
+                    fontWeight: 'bold',
+                  },
+                }}
+              />
+              <Stack.Screen
+                name="Notifications"
+                component={NotificationsScreen}
+                options={{
+                  headerShown: false, // NotificationsScreen has its own header
+                }}
+              />
+            </Stack.Group>
+          ) : (
+            <Stack.Group>
+              <Stack.Screen
+                name="Login"
+                component={LoginScreen}
+                options={{ title: 'Welcome Back' }}
+              />
+              <Stack.Screen
+                name="Register"
+                component={RegisterScreen}
+                options={{ title: 'Create Account' }}
+              />
+            </Stack.Group>
+          )}
+        </Stack.Navigator>
+      </PushNotificationProvider>
     </NavigationContainer>
   );
 }
 
 export default function App() {
+  const navigationRef = useRef<NavigationContainerRef<RootStackParamList> | null>(null);
+
   return (
     <SafeAreaProvider>
       <AuthProvider>
-        <Navigation />
+        <Navigation navigationRef={navigationRef} />
       </AuthProvider>
     </SafeAreaProvider>
   );

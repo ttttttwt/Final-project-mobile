@@ -486,3 +486,57 @@ export interface PaginatedNotifications {
   first: boolean;
   last: boolean;
 }
+
+// ==================== PUSH NOTIFICATIONS ====================
+
+/**
+ * Push notification token types
+ */
+export type PushTokenType = 'expo' | 'fcm' | 'apns';
+
+/**
+ * Push notification permission status
+ */
+export type PushPermissionStatus = 'granted' | 'denied' | 'undetermined';
+
+/**
+ * Push notification token info
+ */
+export interface PushNotificationToken {
+  token: string;
+  type: PushTokenType;
+  platform: 'ios' | 'android' | 'web';
+}
+
+/**
+ * Device registration for push notifications
+ */
+export interface DeviceRegistration {
+  pushToken: string;
+  tokenType: PushTokenType;
+  platform: 'ios' | 'android';
+  deviceId?: string;
+  deviceModel?: string;
+  osVersion?: string;
+}
+
+/**
+ * Push notification state
+ */
+export interface PushNotificationState {
+  token: string | null;
+  permissionStatus: PushPermissionStatus;
+  isRegistered: boolean;
+}
+
+/**
+ * Local notification schedule options
+ */
+export interface LocalNotificationOptions {
+  title: string;
+  body: string;
+  data?: Record<string, unknown>;
+  channelId?: string;
+  sound?: string;
+  badge?: number;
+}
