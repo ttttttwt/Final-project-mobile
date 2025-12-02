@@ -43,7 +43,7 @@ module.exports = {
 
   // Transform ignore patterns (allow transforming node_modules for React Native packages)
   transformIgnorePatterns: [
-    'node_modules/(?!(react-native|@react-native|@react-navigation|expo|@expo|react-native-vector-icons|react-native-paper|@react-native-async-storage|@react-native-community|zustand|@tanstack)/)',
+    'node_modules/(?!(react-native|@react-native|@react-navigation|expo|@expo|expo-secure-store|react-native-vector-icons|react-native-paper|react-native-fast-image|@react-native-async-storage|@react-native-community|zustand|@tanstack)/)',
   ],
 
   // Coverage settings

@@ -1,6 +1,6 @@
-import React from 'react';
-import { View, StyleSheet, Alert, ScrollView } from 'react-native';
-import { TextInput, Button, Title, HelperText } from 'react-native-paper';
+import React, { useState } from 'react';
+import { View, StyleSheet, ScrollView } from 'react-native';
+import { TextInput, Button, Title, HelperText, Snackbar } from 'react-native-paper';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -29,6 +29,9 @@ interface LoginScreenProps {
 
 export default function LoginScreen({ navigation }: LoginScreenProps) {
   const { login, error: authError, clearError } = useAuthStore();
+  const [snackbarVisible, setSnackbarVisible] = useState(false);
+  const [snackbarMessage, setSnackbarMessage] = useState('');
+  const [snackbarType, setSnackbarType] = useState<'success' | 'error'>('error');
 
   const {
     control,
@@ -47,14 +50,18 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
     clearError();
 
     try {
-      // Login automatically saves tokens to AsyncStorage via auth store
+      // Login automatically saves tokens to secure storage via auth store
       await login(data);
       // Navigation will be handled by auth gate in App.tsx
-      Alert.alert('Success', 'Login successful!', [{ text: 'OK' }]);
+      setSnackbarMessage('Login successful! Welcome back.');
+      setSnackbarType('success');
+      setSnackbarVisible(true);
     } catch (err) {
       console.error('Login error:', err);
-      const title = getErrorTitle(err);
-      Alert.alert(title, authError || 'Invalid email or password. Please try again.');
+      const errorMsg = authError || 'Invalid email or password. Please try again.';
+      setSnackbarMessage(errorMsg);
+      setSnackbarType('error');
+      setSnackbarVisible(true);
     }
   };
 
@@ -138,6 +145,23 @@ export default function LoginScreen({ navigation }: LoginScreenProps) {
           Don&apos;t have an account? Register
         </Button>
       </ScrollView>
+
+      {/* Snackbar for notifications */}
+      <Snackbar
+        visible={snackbarVisible}
+        onDismiss={() => setSnackbarVisible(false)}
+        duration={4000}
+        style={[
+          styles.snackbar,
+          snackbarType === 'error' ? styles.snackbarError : styles.snackbarSuccess,
+        ]}
+        action={{
+          label: 'OK',
+          onPress: () => setSnackbarVisible(false),
+        }}
+      >
+        {snackbarMessage}
+      </Snackbar>
     </>
   );
 }
@@ -168,5 +192,14 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     marginBottom: 24,
     textAlign: 'center',
+  },
+  snackbar: {
+    marginBottom: 20,
+  },
+  snackbarError: {
+    backgroundColor: '#d32f2f',
+  },
+  snackbarSuccess: {
+    backgroundColor: '#2e7d32',
   },
 });

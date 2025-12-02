@@ -1,15 +1,21 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import NetInfo from '@react-native-community/netinfo';
 import { config } from './config';
+import {
+  saveTokens,
+  getAccessToken,
+  getRefreshToken,
+  getTokenType,
+  clearTokens,
+} from '../lib/tokenStorage';
 
 // Use centralized config for API base URL
 const BASE_URL = config.apiUrl;
 
-// 🔐 SECURITY: AsyncStorage token strategy
-// - Store tokens in AsyncStorage for mobile app
+// 🔐 SECURITY: Secure token storage strategy
+// - Store tokens in expo-secure-store (encrypted on both iOS and Android)
 // - Manually attach Authorization header on every request
-// - AsyncStorage is encrypted on iOS, requires additional security on Android
+// - Fallback to AsyncStorage for non-sensitive metadata
 export const api = axios.create({
   baseURL: BASE_URL,
   timeout: 30000, // 30 seconds
@@ -48,62 +54,10 @@ interface RefreshResponse {
   expiresIn?: number;
 }
 
-// Token storage helpers
-export const saveTokens = async (tokens: {
-  accessToken: string;
-  refreshToken: string;
-  tokenType?: string | null;
-  expiresIn?: number;
-}) => {
-  try {
-    await AsyncStorage.multiSet([
-      ['accessToken', tokens.accessToken],
-      ['refreshToken', tokens.refreshToken],
-      ['tokenType', tokens.tokenType || 'Bearer'],
-      ['expiresIn', tokens.expiresIn?.toString() || '3600'],
-    ]);
-  } catch (error) {
-    console.error('Failed to save tokens:', error);
-    throw error;
-  }
-};
+// Export token helpers for backward compatibility
+export { saveTokens, getAccessToken, getRefreshToken, getTokenType, clearTokens };
 
-export const getAccessToken = async (): Promise<string | null> => {
-  try {
-    return await AsyncStorage.getItem('accessToken');
-  } catch (error) {
-    console.error('Failed to get access token:', error);
-    return null;
-  }
-};
-
-export const getRefreshToken = async (): Promise<string | null> => {
-  try {
-    return await AsyncStorage.getItem('refreshToken');
-  } catch (error) {
-    console.error('Failed to get refresh token:', error);
-    return null;
-  }
-};
-
-export const getTokenType = async (): Promise<string | null> => {
-  try {
-    return await AsyncStorage.getItem('tokenType');
-  } catch (error) {
-    console.error('Failed to get token type:', error);
-    return null;
-  }
-};
-
-export const clearTokens = async () => {
-  try {
-    await AsyncStorage.multiRemove(['accessToken', 'refreshToken', 'tokenType', 'expiresIn']);
-  } catch (error) {
-    console.error('Failed to clear tokens:', error);
-  }
-};
-
-// Request interceptor - attach bearer token from AsyncStorage
+// Request interceptor - attach bearer token from secure storage
 api.interceptors.request.use(
   async (config) => {
     // 🌐 Check network connectivity before making request
@@ -118,7 +72,7 @@ api.interceptors.request.use(
 
     const accessToken = await getAccessToken();
     if (accessToken) {
-      const tokenType = (await getTokenType()) || 'Bearer';
+      const tokenType = await getTokenType();
       config.headers = config.headers ?? {};
       config.headers.Authorization = `${tokenType} ${accessToken}`;
     }

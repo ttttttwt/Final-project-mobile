@@ -92,8 +92,7 @@ describe('useCourses hooks', () => {
         content: [mockCourse],
         totalPages: 1,
         totalElements: 1,
-        number: 0,
-        size: 10,
+        pageable: { pageNumber: 0, pageSize: 10 },
         first: true,
         last: true,
       });
@@ -118,8 +117,7 @@ describe('useCourses hooks', () => {
         content: [mockCourse],
         totalPages: 3,
         totalElements: 30,
-        number: 1,
-        size: 10,
+        pageable: { pageNumber: 1, pageSize: 10 },
         first: false,
         last: false,
       });
@@ -142,8 +140,7 @@ describe('useCourses hooks', () => {
         content: [mockCourse],
         totalPages: 1,
         totalElements: 1,
-        number: 0,
-        size: 10,
+        pageable: { pageNumber: 0, pageSize: 10 },
         first: true,
         last: true,
       });

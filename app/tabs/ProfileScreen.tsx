@@ -42,22 +42,15 @@ export default function ProfileScreen() {
 
     setIsLoadingStats(true);
     try {
-      // Fetch enrollments and progress in parallel
-      const [enrollments, overallProgress] = await Promise.all([
-        enrollmentService.getMyEnrollments({ page: 0, size: 100 }),
-        progressService.getOverallProgress(),
-      ]);
+      // Fetch enrollments
+      const enrollments = await enrollmentService.getMyEnrollments();
 
-      const enrolledCourses = enrollments.content?.length || 0;
+      const enrolledCourses = enrollments.length || 0;
 
-      // Calculate completed lessons from overall progress
-      const completedLessons = overallProgress.reduce(
-        (sum, course) => sum + (course.completedLessons || 0),
-        0
-      );
-
-      // Estimate hours (assuming 10 minutes per completed lesson)
-      const totalHours = Math.round((completedLessons * 10) / 60);
+      // TODO: Implement overall progress API endpoint in backend
+      // For now, use basic stats from enrollments
+      const completedLessons = 0;
+      const totalHours = 0;
 
       setStats({
         enrolledCourses,

@@ -54,10 +54,13 @@ export const progressService = {
     // Offline: queue for later sync
     await offlineQueueService.queueLessonCompletion(lessonId, resultDetailsJson);
 
-    // Return optimistic response
+    // Return optimistic response with all required fields
     return {
+      id: 0, // Temporary offline ID
+      userId: 0, // Will be set by server
       lessonId,
       status: 'COMPLETED',
+      isCompleted: true,
       completedAt: new Date().toISOString(),
       resultDetailsJson: resultDetailsJson || '{}',
       // Flag to indicate this is an offline response

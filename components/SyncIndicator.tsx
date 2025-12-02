@@ -16,7 +16,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
 } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useOfflineSync } from '../hooks/useOfflineSync';
 import { useIsOffline } from '../components/NetworkProvider';
 

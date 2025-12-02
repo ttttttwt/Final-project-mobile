@@ -1,14 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import {
-  View,
-  StyleSheet,
-  ScrollView,
-  RefreshControl,
-  Image,
-  Alert,
-  Dimensions,
-} from 'react-native';
+import { View, StyleSheet, ScrollView, RefreshControl, Alert, Dimensions } from 'react-native';
 import { Text, Button, Surface, ActivityIndicator, Chip, Snackbar } from 'react-native-paper';
+import FastImage from 'react-native-fast-image';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -257,10 +250,13 @@ export default function CourseDetailScreen() {
       >
         {/* Course Thumbnail */}
         {course.thumbnailUrl ? (
-          <Image
-            source={{ uri: course.thumbnailUrl }}
+          <FastImage
+            source={{
+              uri: course.thumbnailUrl,
+              priority: FastImage.priority.high,
+            }}
             style={styles.thumbnail}
-            resizeMode="cover"
+            resizeMode={FastImage.resizeMode.cover}
           />
         ) : (
           <View style={[styles.thumbnail, styles.placeholderThumbnail]}>

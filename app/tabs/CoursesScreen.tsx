@@ -10,15 +10,15 @@ import {
   ActivityIndicator,
   Searchbar,
 } from 'react-native-paper';
+import FastImage from 'react-native-fast-image';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import CustomHeader from '../../components/CustomHeader';
-import { courseService, PaginatedCoursesResponse } from '../../services/courseService';
-import { enrollmentService } from '../../services/enrollmentService';
 import { Course, Enrollment } from '../../types';
 import { RootStackParamList } from '../../types/navigation';
 import { getUserFriendlyErrorMessage } from '../../utils/errorMessages';
 import { useDebounce } from '../../hooks/useDebounce';
+import { useCourses, useSearchCourses, useMyEnrollments } from '../../hooks/useCourses';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -47,6 +47,17 @@ function CourseCard({ course, enrollment, onPress }: CourseCardProps) {
 
   return (
     <Card style={styles.card} onPress={onPress}>
+      {/* Course Thumbnail */}
+      {course.thumbnailUrl && (
+        <FastImage
+          source={{
+            uri: course.thumbnailUrl,
+            priority: FastImage.priority.normal,
+          }}
+          style={styles.cardThumbnail}
+          resizeMode={FastImage.resizeMode.cover}
+        />
+      )}
       <Card.Content>
         <View style={styles.cardHeader}>
           <Title style={styles.courseTitle} numberOfLines={2}>
@@ -96,114 +107,70 @@ function CourseCard({ course, enrollment, onPress }: CourseCardProps) {
 export default function CoursesScreen() {
   const navigation = useNavigation<NavigationProp>();
 
-  // State
-  const [courses, setCourses] = useState<Course[]>([]);
-  const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  // Pagination
-  const [currentPage, setCurrentPage] = useState(0);
-  const [totalPages, setTotalPages] = useState(0);
-  const [totalElements, setTotalElements] = useState(0);
-
   // Filters
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedLevel, setSelectedLevel] = useState('All');
+  const [currentPage, setCurrentPage] = useState(0);
   const debouncedSearch = useDebounce(searchQuery, 300);
 
-  // Fetch courses
-  const fetchCourses = useCallback(
-    async (page: number = 0, append: boolean = false) => {
-      try {
-        if (page === 0 && !append) {
-          setIsLoading(true);
-        }
-        setError(null);
+  // Use React Query hooks for data fetching with caching
+  const hasFilters = Boolean(debouncedSearch || selectedLevel !== 'All');
 
-        let response: PaginatedCoursesResponse;
+  // Fetch courses with or without filters
+  const coursesQuery = useCourses(currentPage, 10, {
+    enabled: !hasFilters,
+  });
 
-        // Use search endpoint if there's a query or level filter
-        if (debouncedSearch || selectedLevel !== 'All') {
-          response = await courseService.searchCourses({
-            title: debouncedSearch || undefined,
-            cefrLevel: selectedLevel !== 'All' ? selectedLevel : undefined,
-            page,
-            size: 10,
-            sort: 'createdAt,desc',
-          });
-        } else {
-          response = await courseService.getCourses(page, 10);
-        }
-
-        if (append) {
-          setCourses((prev) => [...prev, ...response.content]);
-        } else {
-          setCourses(response.content);
-        }
-
-        setTotalPages(response.totalPages);
-        setTotalElements(response.totalElements);
-        setCurrentPage(response.pageable.pageNumber);
-      } catch (err) {
-        const message = getUserFriendlyErrorMessage(err);
-        setError(message);
-        console.error('Failed to fetch courses:', err);
-      } finally {
-        setIsLoading(false);
-        setIsRefreshing(false);
-        setIsLoadingMore(false);
-      }
+  const searchQueryResult = useSearchCourses(
+    {
+      title: debouncedSearch || undefined,
+      cefrLevel: selectedLevel !== 'All' ? selectedLevel : undefined,
+      page: currentPage,
+      size: 10,
     },
-    [debouncedSearch, selectedLevel]
+    {
+      enabled: hasFilters,
+    }
   );
 
+  // Choose the appropriate query based on filters
+  const activeQuery = hasFilters ? searchQueryResult : coursesQuery;
+  const { data, isLoading, isError, error, refetch, isFetching } = activeQuery;
+
   // Fetch enrollments
-  const fetchEnrollments = useCallback(async () => {
-    try {
-      const data = await enrollmentService.getMyEnrollments();
-      setEnrollments(data);
-    } catch (err) {
-      console.error('Failed to fetch enrollments:', err);
-    }
-  }, []);
+  const { data: enrollments = [], refetch: refetchEnrollments } = useMyEnrollments();
 
-  // Initial load
-  useEffect(() => {
-    fetchCourses(0, false);
-    fetchEnrollments();
-  }, []);
+  // Extract courses data
+  const courses = data?.content || [];
+  const totalPages = data?.totalPages || 0;
+  const totalElements = data?.totalElements || 0;
 
-  // Reload when search/filter changes
+  // Reset page when filters change
   useEffect(() => {
-    fetchCourses(0, false);
+    setCurrentPage(0);
   }, [debouncedSearch, selectedLevel]);
 
-  // Refresh on focus
+  // Refresh enrollments on focus
   useFocusEffect(
     useCallback(() => {
-      fetchEnrollments();
-    }, [fetchEnrollments])
+      refetchEnrollments();
+    }, [refetchEnrollments])
   );
 
   // Pull to refresh
-  const handleRefresh = () => {
-    setIsRefreshing(true);
+  const handleRefresh = useCallback(() => {
     setCurrentPage(0);
-    fetchCourses(0, false);
-    fetchEnrollments();
-  };
+    refetch();
+    refetchEnrollments();
+  }, [refetch, refetchEnrollments]);
 
   // Load more
-  const handleLoadMore = () => {
-    if (isLoadingMore || currentPage >= totalPages - 1) {
+  const handleLoadMore = useCallback(() => {
+    if (isFetching || currentPage >= totalPages - 1) {
       return;
     }
-    setIsLoadingMore(true);
-    fetchCourses(currentPage + 1, true);
-  };
+    setCurrentPage((prev) => prev + 1);
+  }, [isFetching, currentPage, totalPages]);
 
   // Navigate to course detail
   const handleViewCourse = (course: Course) => {
@@ -270,7 +237,7 @@ export default function CoursesScreen() {
 
   // Render footer (loading more indicator)
   const renderFooter = () => {
-    if (!isLoadingMore) {
+    if (!isFetching || currentPage === 0) {
       return <View style={styles.footerSpacer} />;
     }
     return (
@@ -321,7 +288,8 @@ export default function CoursesScreen() {
   );
 
   // Error state
-  if (error && courses.length === 0) {
+  if (isError && courses.length === 0) {
+    const errorMessage = getUserFriendlyErrorMessage(error);
     return (
       <View style={styles.container}>
         <CustomHeader
@@ -333,12 +301,8 @@ export default function CoursesScreen() {
         <View style={styles.errorContainer}>
           <Text style={styles.emptyEmoji}>😕</Text>
           <Text style={styles.emptyTitle}>Something went wrong</Text>
-          <Paragraph style={styles.emptyText}>{error}</Paragraph>
-          <Button
-            mode="contained"
-            style={styles.retryButton}
-            onPress={() => fetchCourses(0, false)}
-          >
+          <Paragraph style={styles.emptyText}>{errorMessage}</Paragraph>
+          <Button mode="contained" style={styles.retryButton} onPress={() => refetch()}>
             Try Again
           </Button>
         </View>
@@ -356,7 +320,7 @@ export default function CoursesScreen() {
         showNotifications={false}
       />
 
-      {isLoading && courses.length === 0 ? (
+      {isLoading ? (
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color="#6200ee" />
           <Text style={styles.loadingText}>Loading courses...</Text>
@@ -375,7 +339,7 @@ export default function CoursesScreen() {
           onEndReachedThreshold={0.3}
           refreshControl={
             <RefreshControl
-              refreshing={isRefreshing}
+              refreshing={isFetching && currentPage === 0}
               onRefresh={handleRefresh}
               colors={['#6200ee']}
               tintColor="#6200ee"
@@ -397,6 +361,11 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     elevation: 2,
     marginBottom: 12,
+    overflow: 'hidden',
+  },
+  cardThumbnail: {
+    height: 150,
+    width: '100%',
   },
   cardActions: {
     borderTopColor: '#f0f0f0',

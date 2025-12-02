@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { User, LoginRequest, RegisterRequest } from '@/types';
 import { authService } from '@/services/authService';
-import { clearTokens, getAccessToken, saveTokens } from '@/services/api';
+import { clearTokens, getAccessToken, saveTokens } from '@/lib/tokenStorage';
 import { getUserFriendlyErrorMessage } from '@/utils/errorMessages';
 
 /**
